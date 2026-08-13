@@ -1,0 +1,15 @@
+#!/bin/bash
+# MDC 启动器 - 从用户所有进程环境中提取 DISPLAY
+
+# 方法：遍历当前用户的所有进程，读取 /proc/PID/environ，提取 DISPLAY 值，去重取第一个
+DISPLAY_VALUE=$(ps -u "$USER" -o pid= | xargs -I{} cat /proc/{}/environ 2>/dev/null | tr '\0' '\n' | grep "^DISPLAY=:" | sort -u | head -1 | cut -d= -f2)
+
+# 如果未检测到，回退到当前环境或 :0
+if [ -z "$DISPLAY_VALUE" ]; then
+    DISPLAY_VALUE="${DISPLAY:-:0}"
+fi
+
+export DISPLAY="$DISPLAY_VALUE"
+export SUDO_ASKPASS="${SUDO_ASKPASS:-/usr/bin/ssh-askpass}"
+
+exec /usr/bin/mdc
